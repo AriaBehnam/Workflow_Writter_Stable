@@ -1,0 +1,27 @@
+{
+  "manifest_version": 3,
+  "name": "Workflow Writer",
+  "short_name": "Workflow Writer",
+  "version": "2.4.1",
+  "description": "Build AGILOX workflow JSON with toggles and inputs, then copy it into the solution.",
+  "action": {
+    "default_title": "Open Workflow Writer",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "permissions": [
+    "storage",
+    "unlimitedStorage"
+  ],
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}

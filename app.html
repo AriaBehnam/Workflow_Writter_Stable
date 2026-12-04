@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Workflow Writer</title>
+  <link rel="icon" href="icons/icon32.png">
+  <script src="js/boot/theme-boot.js"></script>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg>
+      </span>
+      Workflow Writer
+      <span class="lozenge version" id="app-version"></span>
+    </div>
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <span>AGILOX</span><span>/</span><span id="crumb-folder">Workflows</span><span>/</span>
+      <span class="crumb-current" id="crumb-name">New workflow</span>
+    </nav>
+    <span class="spacer"></span>
+    <div class="topbar-actions">
+      <button class="icon-btn" id="btn-undo" type="button" aria-label="Undo" data-tip="Undo (Ctrl+Z)" disabled></button>
+      <button class="icon-btn" id="btn-redo" type="button" aria-label="Redo" data-tip="Redo (Ctrl+Y)" disabled></button>
+      <button class="btn" id="btn-new" type="button" data-tip="Start from a template or paste a workflow">New</button>
+      <button class="btn" id="btn-paste" type="button" data-tip="Paste a workflow you wrote and continue editing it here">Paste</button>
+      <button class="btn" id="btn-library" type="button" data-tip="Your saved workflows">Library</button>
+      <button class="btn primary" id="btn-save" type="button" data-tip="Save to library (Ctrl+S)">Save</button>
+      <button class="icon-btn" id="btn-theme" type="button" aria-label="Switch light / dark mode" data-tip="Switch light / dark mode"></button>
+      <button class="icon-btn" id="btn-settings" type="button" aria-label="Settings" data-tip="Settings and updates"></button>
+    </div>
+  </header>
+
+  <div class="update-banner" id="update-banner" hidden></div>
+
+  <main class="split">
+    <section class="pane form-pane" id="form" aria-label="Workflow settings"></section>
+    <div class="divider" id="divider" role="separator" aria-orientation="vertical" aria-label="Resize panels"></div>
+    <section class="pane code-pane" aria-label="Generated workflow code">
+      <div class="code-toolbar">
+        <h2>Workflow JSON</h2>
+        <div class="seg" id="mode-seg" role="group" aria-label="Output format">
+          <button type="button" data-mode="full" data-tip="Complete object: { &quot;17&quot;: { … } }">Full object</button>
+          <button type="button" data-mode="fragment" data-tip="&quot;17&quot;: { … } — to paste into an existing workflow list">Fragment</button>
+        </div>
+        <label class="toggle" data-tip="Number actions 0, 10, 20 … so you can insert actions later">
+          <input type="checkbox" id="step-ten"><span class="track"></span><span class="toggle-label">Steps of 10</span>
+        </label>
+        <label class="toggle" data-tip="Write request bodies as &quot;post&quot; (older AGILOX versions) instead of &quot;data&quot;">
+          <input type="checkbox" id="post-key"><span class="track"></span><span class="toggle-label">"post" body</span>
+        </label>
+        <button class="icon-btn" id="btn-download" type="button" aria-label="Download .json" data-tip="Download .json"></button>
+        <button class="btn primary" id="btn-copy" type="button">Copy</button>
+      </div>
+      <div class="code-wrap">
+        <pre class="code" id="code" aria-live="off"></pre>
+      </div>
+      <div class="warnings" id="warnings">
+        <div class="warnings-head" id="warnings-head" role="button" tabindex="0">
+          <span class="chev" id="warnings-chev"></span>
+          <span>Checks</span>
+          <span class="lozenge" id="warnings-count">0</span>
+        </div>
+        <ul id="warnings-list"></ul>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="dlg-templates" aria-labelledby="dlg-templates-title">
+    <div class="dlg-head"><h2 id="dlg-templates-title">Start a new workflow</h2></div>
+    <div class="dlg-body"><div class="pick-list" id="template-list"></div></div>
+    <div class="dlg-foot"><button class="btn subtle" type="button" data-close>Cancel</button></div>
+  </dialog>
+
+  <dialog id="dlg-paste" aria-labelledby="dlg-paste-title">
+    <div class="dlg-head"><h2 id="dlg-paste-title">Paste a workflow</h2></div>
+    <div class="dlg-body">
+      <textarea class="textarea code-input" id="paste-input" rows="12" spellcheck="false" aria-label="Workflow JSON"
+        placeholder='"4001": {&#10;  "name": "P4 - AF to Line",&#10;  "status": 0,&#10;  "order": { … }&#10;}'></textarea>
+      <div class="paste-result" id="paste-result" aria-live="polite"></div>
+    </div>
+    <div class="dlg-foot">
+      <button class="btn subtle" type="button" data-close>Cancel</button>
+      <button class="btn primary" type="button" id="btn-paste-import" data-tip="Ctrl+Enter">Import</button>
+      <button class="btn primary" type="button" id="btn-paste-done" hidden>Continue editing</button>
+    </div>
+  </dialog>
+
+  <dialog id="dlg-library" class="wide" aria-labelledby="dlg-library-title">
+    <div class="dlg-head"><h2 id="dlg-library-title">Library</h2></div>
+    <div class="dlg-body lib">
+      <nav class="lib-folders" id="lib-folders" aria-label="Customer folders"></nav>
+      <div class="lib-main">
+        <div class="lib-toolbar" id="lib-toolbar"></div>
+        <div class="lib-status" id="lib-status" aria-live="polite"></div>
+        <div class="pick-list" id="library-list"></div>
+      </div>
+    </div>
+    <div class="dlg-foot">
+      <div class="left">
+        <button class="btn" type="button" id="btn-export" data-tip="Every folder and workflow in one file, to move to another computer">Export library</button>
+        <button class="btn" type="button" id="btn-import" data-tip="Load a file made with Export library">Import library</button>
+        <input type="file" id="import-file" accept=".json,application/json" hidden>
+      </div>
+      <button class="btn subtle" type="button" data-close>Close</button>
+    </div>
+  </dialog>
+
+  <dialog id="dlg-collection" aria-labelledby="dlg-collection-title">
+    <div class="dlg-head"><h2 id="dlg-collection-title">Import a collection</h2></div>
+    <div class="dlg-body">
+      <div class="col-form">
+        <div class="field">
+          <span class="label-row"><span class="label">Into folder</span></span>
+          <div class="box-row">
+            <select class="select" id="col-folder" aria-label="Folder"></select>
+            <input class="input grow" id="col-new-folder" type="text" placeholder="New folder name, e.g. Silgan" aria-label="New folder name" hidden>
+          </div>
+        </div>
+        <div class="field">
+          <span class="label-row"><span class="label">Collection from the solution</span><span class="info" tabindex="0" role="img" id="col-info"></span></span>
+          <textarea class="textarea code-input" id="col-input" rows="10" spellcheck="false" aria-label="Collection JSON"
+            placeholder='{&#10;  "0": { "name": "…", "status": 0, "order": { … } },&#10;  "1": { … }&#10;}'></textarea>
+          <div class="box-row">
+            <button class="btn small" type="button" id="btn-col-file">Choose a file…</button>
+            <input type="file" id="col-file" accept=".json,.txt,application/json,text/plain" hidden>
+            <span class="grow"></span>
+            <label class="toggle"><input type="checkbox" id="col-replace" checked><span class="track"></span><span class="toggle-label">Replace workflows with the same id</span></label>
+          </div>
+        </div>
+      </div>
+      <div class="paste-result" id="col-result" aria-live="polite"></div>
+    </div>
+    <div class="dlg-foot">
+      <button class="btn subtle" type="button" data-close>Cancel</button>
+      <button class="btn primary" type="button" id="btn-col-import">Import</button>
+      <button class="btn primary" type="button" id="btn-col-done" hidden>Show the folder</button>
+    </div>
+  </dialog>
+
+  <dialog id="dlg-settings" aria-labelledby="dlg-settings-title">
+    <div class="dlg-head"><h2 id="dlg-settings-title">Settings</h2></div>
+    <div class="dlg-body">
+      <div class="set-group">
+        <h3>Appearance</h3>
+        <div class="seg" id="theme-seg" role="group" aria-label="Theme">
+          <button type="button" data-theme-pref="system">System</button>
+          <button type="button" data-theme-pref="light">Light</button>
+          <button type="button" data-theme-pref="dark">Dark</button>
+        </div>
+      </div>
+      <div class="set-group">
+        <h3>Updates</h3>
+        <div class="field">
+          <span class="label-row"><span class="label">Public GitHub repository</span><span class="info" tabindex="0" role="img" id="repo-info"></span></span>
+          <input class="input mono" id="set-repo" type="text" spellcheck="false" placeholder="owner/workflow-writer or https://github.com/owner/workflow-writer" aria-label="Public GitHub repository">
+        </div>
+        <label class="toggle"><input type="checkbox" id="set-autocheck"><span class="track"></span><span class="toggle-label">Check for updates when the app opens</span></label>
+        <div class="row">
+          <button class="btn primary" type="button" id="btn-check">Check now</button>
+          <span class="unit" id="set-installed"></span>
+        </div>
+        <div class="set-status" id="set-status" aria-live="polite"></div>
+      </div>
+      <div id="settings-extra"></div>
+    </div>
+    <div class="dlg-foot"><button class="btn subtle" type="button" data-close>Close</button></div>
+  </dialog>
+
+  <div class="tip" id="tip" role="tooltip" hidden></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- core: no DOM, also used by the Node tests -->
+  <script src="js/core/registry.js"></script>
+  <script src="js/core/json.js"></script>
+  <script src="js/core/schema.js"></script>
+  <script src="js/core/model.js"></script>
+  <script src="js/core/generator.js"></script>
+  <script src="js/core/templates.js"></script>
+  <script src="js/core/importer.js"></script>
+  <script src="js/core/summary.js"></script>
+  <script src="js/core/collection.js"></script>
+  <script src="js/core/updater.js"></script>
+  <!-- form -->
+  <script src="js/ui/dom.js"></script>
+  <script src="js/ui/form.js"></script>
+  <script src="js/ui/controls.js"></script>
+  <script src="js/ui/editors.js"></script>
+  <script src="js/ui/sections.js"></script>
+  <script src="js/ui/simple.js"></script>
+  <!-- app shell -->
+  <script src="js/app/config.js"></script>
+  <script src="js/app/storage.js"></script>
+  <script src="js/app/highlight.js"></script>
+  <script src="js/app/tooltips.js"></script>
+  <script src="js/app/history.js"></script>
+  <script src="js/app/library.js"></script>
+  <script src="js/app/paste.js"></script>
+  <script src="js/app/settings.js"></script>
+  <script src="js/app/main.js"></script>
+</body>
+</html>
