@@ -1,15 +1,13 @@
-/* App start: code pane, copy / download, autosave, resizable panels, and wiring of the
-   form, library, settings and tooltips. Packs hook in through WF.registry ("app.start"). */
+/* App start: code pane, copy / download, workflow tabs (kept automatically), resizable panels,
+   and wiring of the form, library, settings and tooltips. Packs hook in through WF.registry
+   ("app.start"). */
 (function (WF) {
   "use strict";
   const $ = (id) => document.getElementById(id);
-  const DRAFT_KEY = "draft";
   const F = WF.ui.form;
+  const T = () => WF.app.tabs;
 
   let currentText = "";
-  let saveTimer = null;
-  let newStep = false; // the next change starts its own undo step (loading a workflow)
-  let savedSnap = null; // the open workflow as last saved / loaded, to know if it has unsaved changes
 
   /* ---------- small UI services ---------- */
 
@@ -77,55 +75,69 @@
     $("step-ten").checked = !!s.output.stepTen;
     $("post-key").checked = !!s.output.postKey;
 
-    WF.app.history.record(s, newStep);
-    newStep = false;
-    clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => WF.storage.set(DRAFT_KEY, F.state), 400);
+    WF.app.history.record(s);
+    T().changed(); // its tab (name, "not saved" mark), kept for next time
   }
 
-  function load(s) {
+  const recognised = (n) => (n === 1 ? "1 part saved as JSON is now recognised. Save to keep it." : n + " parts saved as JSON are now recognised. Save to keep them.");
+
+  /** A workflow ready to open: normalized, with a uid. up: parts an older version kept as JSON are recognised now. */
+  function prepare(s) {
     let st = WF.model.normalize(s);
     if (!st.docUid) st.docUid = WF.model.uid();
-    // saved with an older version: parts kept as JSON may be recognised now
     const up = WF.importer.refresh(st);
     if (up) st = WF.model.normalize(up.state);
-    newStep = true;
-    F.setState(st);
-    savedSnap = WF.app.history.snapshot(F.state);
-    if (up) {
-      savedSnap = null; // counts as a change, so it is saved into the Library
-      setTimeout(() => toast(up.fixed === 1 ? "1 part saved as JSON is now recognised. Save to keep it." : up.fixed + " parts saved as JSON are now recognised. Save to keep them."), 50);
-    }
+    return { state: st, up };
   }
 
-  const isDirty = () => !!F.state && WF.app.history.snapshot(F.state) !== savedSnap;
-
-  /** Before the open workflow is replaced: keep unsaved changes in the Library. */
-  async function keepCurrent() {
-    if (!isDirty()) return null;
-    return WF.app.library.save({ silent: true });
+  /** Open a workflow in a new tab. fresh: a new one, not in the Library yet. */
+  function load(s, fresh) {
+    const { state, up } = prepare(s);
+    // a recognised part counts as a change, so it is saved into the Library
+    T().open(state, { saved: up ? null : WF.app.history.snapshot(state), fresh });
+    if (up) setTimeout(() => toast(recognised(up.fixed)), 50);
   }
 
-  /** Open another workflow: "new" (template), "paste" or "open" (from the Library). */
+  /** Open another workflow in a tab: "new" (template), "paste" or "open" (from the Library).
+      One that is open already is shown; nothing is replaced or saved on the way. */
   async function replaceWith(state, how) {
-    const kept = await keepCurrent();
+    if (how === "open") {
+      const there = T().findUid(state.docUid);
+      if (there) {
+        T().switchTo(there.id);
+        return null;
+      }
+    }
     if (how === "new" || how === "paste") {
       state.docUid = WF.model.uid();
       state.docFolder = WF.app.library.currentFolder(); // saved into the folder chosen last
     }
     // a new workflow takes the last chosen "post" option; a pasted one keeps its own
     if (how === "new") state.output.postKey = !!WF.app.settings.settings.postKey;
-    load(state);
-    if (kept) toast("“" + kept.name + "” was saved to the Library first. Undo brings it back.");
-    return kept;
+    load(state, how === "new");
+    return null;
   }
 
-  /** The open workflow was moved to another folder in the Library (no folder: only refresh). */
-  function moveOpen(folder) {
-    if (folder !== undefined && F.state) {
-      const clean = !isDirty();
-      F.state.docFolder = folder;
-      if (clean) savedSnap = WF.app.history.snapshot(F.state);
+  /** A new workflow from the first template (at the start, or when the last tab is closed). */
+  function newBlank() {
+    const first = WF.templates.find((t) => t.id === "pick-drop-hmi").make();
+    first.docUid = WF.model.uid();
+    first.docFolder = WF.app.library.currentFolder();
+    first.output.postKey = !!WF.app.settings.settings.postKey;
+    load(first, true);
+  }
+
+  /** Workflows were moved to another folder in the Library (no folder: only refresh).
+      which(state): the open workflows it is about (default: the one shown). */
+  function moveOpen(folder, which) {
+    if (folder !== undefined) {
+      T().each((st, tab) => {
+        if (!(which ? which(st) : tab === T().active())) return;
+        const clean = !T().dirty(tab);
+        st.docFolder = folder;
+        if (clean) tab.saved = WF.app.history.snapshot(st);
+      });
+      T().render();
     }
     if (F.state) onStateChange(F.state);
   }
@@ -221,9 +233,21 @@
     setupDivider();
     setupCodePane();
     WF.app.history.setup({ apply: (st) => F.setState(st), update: updateUndoButtons });
-    await WF.app.library.setup({ getState: () => F.state, replaceWith, moveOpen, onSaved: (st) => (savedSnap = WF.app.history.snapshot(st)), toast, openDialog, downloadFile });
+    await WF.app.library.setup({ getState: () => F.state, openUids: () => T().uids(), replaceWith, moveOpen, onSaved: (st) => T().markSaved(st), toast, openDialog, downloadFile });
+    T().setup({
+      form: F,
+      history: WF.app.history,
+      snapshot: WF.app.history.snapshot,
+      prepare,
+      save: () => WF.app.library.save(),
+      folderName: (id) => WF.app.library.folderName(id),
+      newBlank,
+      openNew: () => $("btn-new").click(),
+      openDialog
+    });
     WF.app.settings.setup({ openDialog, onChange: () => F.render() });
     WF.app.paste.setup({ replaceWith, toast, openDialog });
+    WF.app.netscan.setup({ toast, openDialog });
 
     $("btn-undo").append(WF.dom.icon("undo"));
     $("btn-redo").append(WF.dom.icon("redo"));
@@ -250,19 +274,10 @@
     // Packs restore their own state from the settings before the first render.
     WF.registry.each("app.start", { settings, toast });
 
-    const draft = await WF.storage.get(DRAFT_KEY, null);
-    if (draft && draft.meta && Array.isArray(draft.actions)) {
-      load(draft);
-      // the draft may hold changes from the last session that were never saved
-      const saved = (await WF.storage.get("library", [])).find((x) => x.uid === F.state.docUid);
-      savedSnap = saved ? WF.app.history.snapshot(WF.model.normalize(saved.state)) : null;
-    } else {
-      const first = WF.templates.find((t) => t.id === "pick-drop-hmi").make();
-      first.docUid = WF.model.uid();
-      first.docFolder = WF.app.library.currentFolder();
-      first.output.postKey = !!WF.app.settings.settings.postKey;
-      load(first);
-    }
+    // the tabs of the last session, with changes that were never saved
+    const restored = await T().restore();
+    if (!restored) newBlank();
+    else if (restored.fixed) setTimeout(() => toast(recognised(restored.fixed)), 50);
 
     WF.app.settings.checkOnStart();
   }

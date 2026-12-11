@@ -1,5 +1,24 @@
 # Changelog
 
+## 3.0.0
+
+Version 3: several workflows open at once in tabs, and a network scan.
+
+- **Network scan**: the range has two boxes, **Start IP** and **End IP**. The end can be a whole address (192.168.1.254) or only its last part (254). With the end box empty, the start box still takes a range, a subnet (192.168.1.0/24), 192.168.1.* or several separated by commas.
+- Also in version 3 (see 2.9.0 and 2.10.0 below): workflow tabs with their own changes and undo, a warning before closing a tab or the window with unsaved changes, open tabs kept between sessions, and the network scan with settable packets, wait time and ports.
+
+## 2.10.0
+
+- **Network scan** (network button in the top bar): enter an IP range (192.168.1.1-254, 192.168.1.10 - 192.168.1.50, 192.168.1.0/24, 192.168.1.* or several separated by commas, up to 4096 addresses) and it lists the devices that are online, with how many packets they answered and the time. Packets (default 1) and wait time (default 1 s) can be set; many addresses are tried at the same time, so a whole /24 takes about as long as the wait time.
+- Browsers cannot send real pings, so each packet is a connection try to ports 80 and 443 (can be changed). Any answer counts, also "port closed": the device is there. A device that ignores these ports completely shows as offline. Web pages found can be opened; "Copy online" copies the list.
+- The first scan asks Chrome once for permission to read data on all websites: the scan uses it only to see why a connection failed (device there or not).
+
+## 2.9.0
+
+- **Workflow tabs**: every workflow you open (New, Paste, from the Library) gets its own tab under the top bar. Click a tab to switch; each one keeps its own changes, undo steps and scroll position. A workflow that is already open is shown instead of opened twice, and an untouched new workflow is replaced by the next one you open. Nothing is saved to the Library on the way any more.
+- Tabs with changes that are not saved have a dot. Closing such a tab asks first: **Save and close**, **Close without saving** or **Cancel**. Closing or reloading the window while something is not saved asks too.
+- The open tabs, with their unsaved changes, are kept on this computer and come back the next time the app opens.
+
 ## 2.4.1
 
 - Updates are checked against the public repository AriaBehnam/Workflow_Writter_Stable by default; nothing needs to be entered in Settings.

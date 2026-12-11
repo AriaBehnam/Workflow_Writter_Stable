@@ -56,7 +56,7 @@
         null,
         h("li", null, "Download the .zip and extract it."),
         h("li", null, "Copy the files from inside the extracted folder over your Workflow Writer folder (the one you loaded with “Load unpacked”)."),
-        h("li", null, "Press Reload extension. Your library and draft are kept.")
+        h("li", null, "Press Reload extension. Your library and open tabs are kept.")
       ),
       canReload && h("div", null, h("button", { type: "button", class: "btn", onClick: () => chrome.runtime.reload() }, "Reload extension"))
     );

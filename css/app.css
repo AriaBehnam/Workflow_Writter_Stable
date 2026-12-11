@@ -160,6 +160,57 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .topbar .spacer { flex: 1; }
 .topbar-actions { display: flex; gap: 8px; align-items: center; }
 
+/* ---------- workflow tabs ---------- */
+.tabbar { flex: none; display: flex; align-items: flex-end; gap: 4px; padding: 6px 16px 0; background: var(--bg-page); border-bottom: 1px solid var(--border); min-width: 0; }
+.wtabs { display: flex; align-items: flex-end; gap: 2px; min-width: 0; overflow: auto hidden; scrollbar-width: none; }
+.wtab {
+  position: relative; display: flex; align-items: center; gap: 6px; flex: 0 1 auto;
+  min-width: 96px; max-width: 240px; height: 32px; padding: 0 4px 0 10px;
+  border: 1px solid transparent; border-bottom: none; border-radius: var(--radius-card) var(--radius-card) 0 0;
+  color: var(--text-subtle); font-size: 13px; cursor: pointer; user-select: none; white-space: nowrap;
+}
+.wtab:hover { background: var(--bg-neutral); color: var(--text); }
+.wtab.on { background: var(--bg); color: var(--text); border-color: var(--border); font-weight: 500; }
+.wtab.on::before { content: ""; position: absolute; left: -1px; right: -1px; top: -1px; height: 2px; background: var(--brand); border-radius: var(--radius-card) var(--radius-card) 0 0; }
+.wtab:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.wtab-id { color: var(--text-subtlest); font-family: var(--mono); font-size: 11px; flex: none; }
+.wtab-name { overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1; }
+.wtab-close { width: 20px; height: 20px; flex: none; display: grid; place-items: center; border: none; border-radius: var(--radius); background: transparent; color: var(--text-subtlest); cursor: pointer; padding: 0; font-size: 11px; }
+.wtab-close:hover { background: var(--bg-neutral-hover); color: var(--text); }
+.wtab-close > span { grid-area: 1 / 1; }
+.wtab-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warning-border); display: none; }
+.wtab.dirty .wtab-dot { display: block; }
+.wtab.dirty .wtab-x { visibility: hidden; }
+.wtab.dirty:hover .wtab-dot, .wtab.dirty .wtab-close:focus-visible .wtab-dot { display: none; }
+.wtab.dirty:hover .wtab-x { visibility: visible; }
+.wtab-add { margin-bottom: 3px; width: 26px; height: 26px; }
+dialog.narrow { width: min(460px, calc(100vw - 32px)); }
+
+/* ---------- network scan ---------- */
+.dlg-body.ns-body { display: flex; flex-direction: column; gap: 10px; height: 64vh; max-height: none; overflow: hidden; }
+.ns-form { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+.ns-form .ns-range, .ns-form .ns-end { flex: 1 1 180px; }
+.ns-form .ns-small { width: 84px; }
+.ns-form .ns-ports { width: 130px; }
+.ns-form .input { width: 100%; box-sizing: border-box; }
+.ns-bar { height: 4px; border-radius: 2px; background: var(--bg-neutral); overflow: hidden; flex: none; }
+.ns-bar[hidden] { display: none; }
+.ns-bar-fill { height: 100%; width: 0; background: var(--brand); transition: width 0.15s; }
+.ns-top { flex-wrap: nowrap; }
+.ns-top .grow { flex: 1; }
+.ns-status { font-size: 13px; color: var(--text-subtle); min-width: 0; }
+.ns-status.ok strong { color: var(--success-text); }
+.ns-status.warn { color: var(--warning-text); }
+.ns-results { flex: 1; min-height: 0; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius-card); }
+.ns-results .empty { padding: 12px; margin: 0; }
+.ns-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.ns-table th { position: sticky; top: 0; background: var(--bg-page); text-align: left; font-size: 12px; font-weight: 600; color: var(--text-subtle); padding: 6px 10px; border-bottom: 1px solid var(--border); }
+.ns-table td { padding: 5px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.ns-table td.mono { font-family: var(--mono); }
+.ns-table td.num, .ns-table th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.ns-table tr.off td { color: var(--text-subtlest); }
+.ns-table a { color: var(--selected-text); }
+
 /* ---------- buttons ---------- */
 .btn {
   display: inline-flex; align-items: center; gap: 6px;

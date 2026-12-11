@@ -10,12 +10,11 @@
     $("paste-result").replaceChildren(h("div", { class: "paste-error" }, msg));
   }
 
-  /** The pasted workflow opens as a new one; the one that was open is kept (saved if changed). */
+  /** The pasted workflow opens as a new one in its own tab; the other tabs stay as they are. */
   async function finish(res) {
-    const kept = await ctx.replaceWith(res.state, "paste");
+    await ctx.replaceWith(res.state, "paste");
     const notes = res.notes.slice();
-    if (kept) notes.push("The workflow you had open, “" + kept.name + "”, was saved to the Library first. Undo also brings it back.");
-    notes.push("This is a new workflow: Save keeps it in the Library next to your other ones.");
+    notes.push("It opened in a new tab; your other workflows are still open in theirs. Save keeps it in the Library.");
     $("paste-input").value = "";
     $("paste-result").replaceChildren(h("div", { class: "label" }, "Imported"), h("ul", { class: "paste-notes" }, notes.map((n) => h("li", null, n))));
     $("btn-paste-import").hidden = true;

@@ -61,7 +61,9 @@ The **Checks** panel under the code flags common mistakes. Examples:
 - **No duplicate keys**: an event or a condition type can be used only once per list, and duplicate header, data or IO keys are outlined in red.
 - **Code view**: indent guides, fold arrows, and hovering highlights the object, its brackets and its guide.
 - **Light and dark mode**: the sun / moon button in the top bar, or System / Light / Dark in Settings.
-- The current draft is saved automatically. Drafts and library items from older versions are converted when opened.
+- **Network scan**: which devices in an IP range (Start IP / End IP) are online (connection tries to ports 80 / 443, packets and wait time can be set).
+- **Tabs**: several workflows open at once, each in its own tab with its own changes and undo. Closing a tab or the window with unsaved changes asks first.
+- The open tabs are kept automatically. Drafts and library items from older versions are converted when opened.
 
 ## Notes on the workflow language
 
@@ -76,7 +78,7 @@ The extension checks this repository for new versions. Open **Settings** (gear i
 1. The repository is already filled in. Nothing needs to be entered.
 2. Optionally turn on **Check for updates when the app opens**. A banner then appears when a newer version exists.
 3. **Check now** compares the installed version with this repository (the latest GitHub release if there is one, otherwise the `version` in `manifest.json`).
-4. If a newer version exists, download it, copy its files over your extension folder and press **Reload extension**. Your library, draft and settings are kept.
+4. If a newer version exists, download it, copy its files over your extension folder and press **Reload extension**. Your library, open tabs and settings are kept.
 
 An extension cannot replace its own files, so this last step stays manual.
 

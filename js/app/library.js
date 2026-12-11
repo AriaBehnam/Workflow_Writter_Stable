@@ -10,7 +10,7 @@
   const CURRENT_KEY = "libraryFolder";
   const GENERAL = { id: "", name: "General" };
 
-  let ctx = null; // { getState(), replaceWith(state, how), onSaved(state), moveOpen(folder), toast(msg), openDialog(id), downloadFile(name, text) }
+  let ctx = null; // { getState(), openUids(), replaceWith(state, how), onSaved(state), moveOpen(folder, which(state)), toast(msg), openDialog(id), downloadFile(name, text) }
   let folders = []; // [{ id, name }] without General
   let current = ""; // folder shown in the Library and used for new workflows
   let search = "";
@@ -190,7 +190,7 @@
     await setLibrary(lib);
     folders = folders.filter((x) => x.id !== f.id);
     await saveFolders();
-    if (ctx.getState().docFolder === f.id) ctx.moveOpen("");
+    ctx.moveOpen("", (st) => st.docFolder === f.id);
     setCurrent("");
     render();
   }
@@ -278,7 +278,7 @@
           it.folder = to;
           it.state.docFolder = to;
           await setLibrary(lib);
-          if (ctx.getState().docUid === entry.uid) ctx.moveOpen(to);
+          ctx.moveOpen(to, (st) => st.docUid === entry.uid);
           ctx.toast("Moved “" + entry.name + "” to " + folderById(to).name);
           render();
         }
@@ -317,7 +317,7 @@
     if (!kept) ctx.toast("Opened “" + entry.name + "”");
   }
 
-  function row(entry, dupIds, openUid) {
+  function row(entry, dupIds, openUids) {
     const include = h("input", {
       type: "checkbox",
       class: "lib-check",
@@ -335,7 +335,7 @@
     });
     const sub = ["Saved " + new Date(entry.savedAt).toLocaleString()];
     const item = pickItem(
-      h("span", null, h("span", { class: "lib-id" }, "#" + entry.wfId), " ", entry.name, entry.uid === openUid ? h("span", { class: "lozenge blue" }, "Open") : null, dupIds.has(String(entry.wfId)) ? h("span", { class: "lozenge warn", "data-tip": "Another workflow in this folder has the same id; only one can be in the export" }, "Same id") : null),
+      h("span", null, h("span", { class: "lib-id" }, "#" + entry.wfId), " ", entry.name, openUids.has(entry.uid) ? h("span", { class: "lozenge blue", "data-tip": "Open in a tab" }, "Open") : null, dupIds.has(String(entry.wfId)) ? h("span", { class: "lozenge warn", "data-tip": "Another workflow in this folder has the same id; only one can be in the export" }, "Same id") : null),
       sub.join(""),
       () => openEntry(entry),
       [
@@ -357,10 +357,10 @@
     const seen = new Map();
     entries.filter((e) => !e.exclude).forEach((e) => seen.set(String(e.wfId), (seen.get(String(e.wfId)) || 0) + 1));
     const dupIds = new Set([...seen].filter(([, n]) => n > 1).map(([id]) => id));
-    const openUid = ctx.getState().docUid;
+    const openUids = ctx.openUids();
     $("library-list").replaceChildren(
       ...(shown.length
-        ? shown.map((e) => row(e, dupIds, openUid))
+        ? shown.map((e) => row(e, dupIds, openUids))
         : [h("p", { class: "empty" }, entries.length ? "No workflow matches the search." : "Nothing here yet. Save a workflow while this folder is chosen, or use Import collection.")])
     );
   }
@@ -414,13 +414,13 @@
     const lib = await getLibrary();
     const res = WF.collection.splitCollection(text, folder, inFolder(lib, folder), replace);
     if (!res.ok) return res;
-    const openUid = ctx.getState().docUid;
+    const openUids = ctx.openUids();
     res.openReplaced = false;
     res.entries.forEach((e) => {
       const i = lib.findIndex((x) => x.uid === e.uid);
       if (i >= 0) lib[i] = e;
       else lib.push(e);
-      if (e.uid === openUid) res.openReplaced = true;
+      if (openUids.has(e.uid)) res.openReplaced = true;
     });
     await setLibrary(lib);
     setCurrent(folder);
@@ -445,7 +445,7 @@
       res.entries.length + " workflow(s) put into “" + name + "”: " + res.added + " new" + (res.replaced ? ", " + res.replaced + " replaced" : "") + ".",
       res.problems ? res.problems + " of them show checks; open one to see them, or use Paste for a full report." : "No checks found."
     ];
-    if (openReplaced) notes.push("The workflow that is open was replaced; open it again from the Library to see the imported version.");
+    if (openReplaced) notes.push("A workflow that is open in a tab was replaced in the Library; close its tab and open it again to see the imported version.");
     $("col-result").replaceChildren(h("div", { class: "label" }, "Imported"), h("ul", { class: "paste-notes" }, notes.map((n) => h("li", null, n))));
     fillFolderSelect(folder);
     $("btn-col-import").hidden = true;

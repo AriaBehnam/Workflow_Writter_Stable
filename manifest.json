@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Workflow Writer",
   "short_name": "Workflow Writer",
-  "version": "2.4.1",
+  "version": "3.0.0",
   "description": "Build AGILOX workflow JSON with toggles and inputs, then copy it into the solution.",
   "action": {
     "default_title": "Open Workflow Writer",

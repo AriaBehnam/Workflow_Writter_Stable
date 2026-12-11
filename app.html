@@ -29,10 +29,13 @@
       <button class="btn" id="btn-paste" type="button" data-tip="Paste a workflow you wrote and continue editing it here">Paste</button>
       <button class="btn" id="btn-library" type="button" data-tip="Your saved workflows">Library</button>
       <button class="btn primary" id="btn-save" type="button" data-tip="Save to library (Ctrl+S)">Save</button>
+      <button class="icon-btn" id="btn-netscan" type="button" aria-label="Network scan" data-tip="Network scan: which devices in an IP range are online"></button>
       <button class="icon-btn" id="btn-theme" type="button" aria-label="Switch light / dark mode" data-tip="Switch light / dark mode"></button>
       <button class="icon-btn" id="btn-settings" type="button" aria-label="Settings" data-tip="Settings and updates"></button>
     </div>
   </header>
+
+  <div class="tabbar" id="tabbar"></div>
 
   <div class="update-banner" id="update-banner" hidden></div>
 
@@ -141,6 +144,55 @@
     </div>
   </dialog>
 
+  <dialog id="dlg-netscan" class="wide" aria-labelledby="dlg-netscan-title">
+    <div class="dlg-head"><h2 id="dlg-netscan-title">Network scan</h2></div>
+    <div class="dlg-body ns-body">
+      <div class="ns-form">
+        <div class="field ns-range">
+          <span class="label-row"><label class="label" for="ns-range">Start IP</label><span class="info" tabindex="0" role="img" id="ns-range-info"></span></span>
+          <input class="input mono" id="ns-range" type="text" spellcheck="false" autocomplete="off" placeholder="192.168.1.1">
+        </div>
+        <div class="field ns-end">
+          <label class="label" for="ns-end">End IP</label>
+          <input class="input mono" id="ns-end" type="text" spellcheck="false" autocomplete="off" placeholder="192.168.1.254 or 254" data-tip="The last address of the range: whole (192.168.1.254) or only its last part (254). Empty: only the start box is used.">
+        </div>
+        <div class="field ns-small">
+          <label class="label" for="ns-packets">Packets</label>
+          <input class="input" id="ns-packets" type="number" min="1" max="10" step="1" value="1">
+        </div>
+        <div class="field ns-small">
+          <label class="label" for="ns-wait">Wait (s)</label>
+          <input class="input" id="ns-wait" type="number" min="0.1" max="10" step="0.1" value="1">
+        </div>
+        <div class="field ns-ports">
+          <span class="label-row"><label class="label" for="ns-ports">Ports</label><span class="info" tabindex="0" role="img" id="ns-ports-info"></span></span>
+          <input class="input mono" id="ns-ports" type="text" spellcheck="false" autocomplete="off" value="80, 443">
+        </div>
+        <button class="btn primary" type="button" id="ns-scan">Scan</button>
+        <button class="btn" type="button" id="ns-stop" hidden>Stop</button>
+      </div>
+      <div class="ns-bar" id="ns-bar" hidden><div class="ns-bar-fill" id="ns-bar-fill"></div></div>
+      <div class="row ns-top">
+        <div class="ns-status" id="ns-status" aria-live="polite"></div>
+        <span class="grow"></span>
+        <label class="toggle"><input type="checkbox" id="ns-show-off"><span class="track"></span><span class="toggle-label">Show offline</span></label>
+        <button class="btn small" type="button" id="ns-copy" disabled data-tip="Copy the online addresses">Copy online</button>
+      </div>
+      <div class="ns-results" id="ns-results"></div>
+    </div>
+    <div class="dlg-foot"><button class="btn subtle" type="button" data-close>Close</button></div>
+  </dialog>
+
+  <dialog id="dlg-unsaved" class="narrow" aria-labelledby="dlg-unsaved-title">
+    <div class="dlg-head"><h2 id="dlg-unsaved-title">Close without saving?</h2></div>
+    <div class="dlg-body"><p id="unsaved-text"></p></div>
+    <div class="dlg-foot">
+      <button class="btn subtle" type="button" id="btn-unsaved-cancel">Cancel</button>
+      <button class="btn" type="button" id="btn-unsaved-discard">Close without saving</button>
+      <button class="btn primary" type="button" id="btn-unsaved-save">Save and close</button>
+    </div>
+  </dialog>
+
   <dialog id="dlg-settings" aria-labelledby="dlg-settings-title">
     <div class="dlg-head"><h2 id="dlg-settings-title">Settings</h2></div>
     <div class="dlg-body">
@@ -184,6 +236,7 @@
   <script src="js/core/summary.js"></script>
   <script src="js/core/collection.js"></script>
   <script src="js/core/updater.js"></script>
+  <script src="js/core/iprange.js"></script>
   <!-- form -->
   <script src="js/ui/dom.js"></script>
   <script src="js/ui/form.js"></script>
@@ -197,9 +250,11 @@
   <script src="js/app/highlight.js"></script>
   <script src="js/app/tooltips.js"></script>
   <script src="js/app/history.js"></script>
+  <script src="js/app/tabs.js"></script>
   <script src="js/app/library.js"></script>
   <script src="js/app/paste.js"></script>
   <script src="js/app/settings.js"></script>
+  <script src="js/app/netscan.js"></script>
   <script src="js/app/main.js"></script>
 </body>
 </html>

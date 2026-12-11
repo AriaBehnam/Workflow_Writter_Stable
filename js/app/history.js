@@ -1,4 +1,4 @@
-/* Undo / redo for every change: edits, New, Paste and opening from the Library.
+/* Undo / redo for every change of the open workflow (each workflow tab has its own steps).
    Snapshots of the editor state; quick typing within a short pause counts as one step.
    Folding action cards is not a change (not recorded). */
 (function (WF) {
@@ -68,12 +68,30 @@
     onUpdate = options.update || onUpdate;
   }
 
+  // each workflow tab has its own steps: taken out when another tab is shown, put back later
+  function reset() {
+    stack = [];
+    index = -1;
+    lastAt = 0;
+    onUpdate();
+  }
+  const exportState = () => ({ stack: stack.slice(), index });
+  function importState(h) {
+    stack = h.stack.slice();
+    index = h.index;
+    lastAt = 0;
+    onUpdate();
+  }
+
   WF.app = WF.app || {};
   WF.app.history = {
     setup,
     record,
     undo,
     redo,
+    reset,
+    exportState,
+    importState,
     canUndo: () => index > 0,
     canRedo: () => index < stack.length - 1,
     snapshot
